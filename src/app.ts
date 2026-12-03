@@ -16,7 +16,19 @@ import pagesRoutes from '@/server/routes/pages'
 const app = new Hono()
 
 app.use('*', logger())
-app.use('/api/*', cors())
+// CORS は ALLOWED_ORIGINS（カンマ区切り）に含まれるオリジンのみ許可。未設定なら同一オリジンのみ
+app.use(
+  '/api/*',
+  cors({
+    origin: (origin, c) => {
+      const allowed = ((c.env as { ALLOWED_ORIGINS?: string } | undefined)?.ALLOWED_ORIGINS ?? '')
+        .split(',')
+        .map((o) => o.trim())
+        .filter(Boolean)
+      return allowed.includes(origin) ? origin : null
+    },
+  }),
+)
 
 app.route('/', pagesRoutes)
 app.route('/api/posts', postsRoutes)

@@ -70,7 +70,7 @@ pages.get('/', optionalAuthMiddleware, async (c) => {
 })
 
 pages.get('/register', async (c) => {
-  const email = getEmailFromHeader(c)
+  const email = await getEmailFromHeader(c)
   if (!email) {
     return c.redirect('/')
   }
@@ -86,7 +86,7 @@ pages.get('/register', async (c) => {
 })
 
 pages.post('/register', async (c) => {
-  const email = getEmailFromHeader(c)
+  const email = await getEmailFromHeader(c)
   if (!email) {
     return c.redirect('/')
   }
