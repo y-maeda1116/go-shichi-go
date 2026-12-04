@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { logger } from 'hono/logger'
+import { sameOriginMiddleware } from '@/server/middleware/csrf'
 import { errorHandler } from '@/server/middleware/error'
 import postsRoutes from '@/server/routes/posts'
 import usersRoutes from '@/server/routes/users'
@@ -29,6 +30,9 @@ app.use(
     },
   }),
 )
+
+// 状態を変えるリクエストは同一オリジン（または ALLOWED_ORIGINS）からのみ受け付ける
+app.use('*', sameOriginMiddleware)
 
 app.route('/', pagesRoutes)
 app.route('/api/posts', postsRoutes)

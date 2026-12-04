@@ -81,7 +81,10 @@ describe('getEmailFromHeader (Cloudflare Access JWT verification)', () => {
   it('returns email from a validly signed Cf-Access-Jwt-Assertion header', async () => {
     const token = await signToken(good.privateKey)
     expect(await emailFor({ 'Cf-Access-Jwt-Assertion': token })).toBe('verified@example.com')
-    expect(fetchMock).toHaveBeenCalledWith(`https://${TEAM_DOMAIN}/cdn-cgi/access/certs`)
+    expect(fetchMock).toHaveBeenCalledWith(
+      `https://${TEAM_DOMAIN}/cdn-cgi/access/certs`,
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    )
   })
 
   it('accepts a validly signed CF_Authorization cookie', async () => {
@@ -169,6 +172,57 @@ describe('getEmailFromHeader (Cloudflare Access JWT verification)', () => {
     expect(await emailFor({}, { ENVIRONMENT: 'development', DEV_AUTH_EMAIL: 'dev@example.com' })).toBe('dev@example.com')
     expect(await emailFor({}, { ENVIRONMENT: 'production', DEV_AUTH_EMAIL: 'dev@example.com' })).toBeNull()
     expect(await emailFor({}, { DEV_AUTH_EMAIL: 'dev@example.com' })).toBeNull()
+  })
+
+  it('disables the DEV_AUTH_EMAIL bypass when TEAM_DOMAIN or POLICY_AUD is configured', async () => {
+    const dev = { ENVIRONMENT: 'development', DEV_AUTH_EMAIL: 'dev@example.com' }
+    expect(await emailFor({}, { ...dev, ...ENV })).toBeNull()
+    expect(await emailFor({}, { ...dev, TEAM_DOMAIN })).toBeNull()
+    expect(await emailFor({}, { ...dev, POLICY_AUD })).toBeNull()
+  })
+
+  it('shares a single in-flight JWKS fetch between concurrent requests', async () => {
+    const token = await signToken(good.privateKey)
+    const results = await Promise.all([
+      emailFor({ 'Cf-Access-Jwt-Assertion': token }),
+      emailFor({ 'Cf-Access-Jwt-Assertion': token }),
+      emailFor({ 'Cf-Access-Jwt-Assertion': token }),
+    ])
+    expect(results).toEqual(['verified@example.com', 'verified@example.com', 'verified@example.com'])
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('returns undefined when the JWKS response is too large', async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ keys: [good.jwk], pad: 'x'.repeat(70000) }), { status: 200 }),
+    )
+    const token = await signToken(good.privateKey)
+    expect(await emailFor({ 'Cf-Access-Jwt-Assertion': token })).toBeNull()
+  })
+
+  it('refetches the JWKS once when the kid is unknown (after the cooldown) and picks up rotated keys', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      const oldToken = await signToken(good.privateKey)
+      expect(await emailFor({ 'Cf-Access-Jwt-Assertion': oldToken })).toBe('verified@example.com')
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+
+      const rotated = await generateKeyPair('rotated-kid')
+      fetchMock.mockImplementation(
+        async () => new Response(JSON.stringify({ keys: [good.jwk, rotated.jwk] }), { status: 200 }),
+      )
+      const newToken = await signToken(rotated.privateKey, {}, 'rotated-kid')
+
+      // クールダウン内は再取得しない
+      expect(await emailFor({ 'Cf-Access-Jwt-Assertion': newToken })).toBeNull()
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+
+      vi.setSystemTime(Date.now() + 31_000)
+      expect(await emailFor({ 'Cf-Access-Jwt-Assertion': newToken })).toBe('verified@example.com')
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

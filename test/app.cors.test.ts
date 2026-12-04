@@ -34,3 +34,14 @@ describe('CORS', () => {
     expect(res.headers.get('Access-Control-Allow-Origin')).toBe('https://app.example.com')
   })
 })
+
+describe('same-origin check on state-changing requests', () => {
+  it('rejects cross-origin POST /register before reaching the handler', async () => {
+    const res = await app.request(
+      'https://app.example.com/register',
+      { method: 'POST', headers: { Origin: 'https://evil.example.com' } },
+      {},
+    )
+    expect(res.status).toBe(403)
+  })
+})
