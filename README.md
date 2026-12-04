@@ -53,7 +53,7 @@ src/
 │       └── vertical.css          # 縦書き + 明朝体 + dark mode
 ├── server/
 │   ├── middleware/
-│   │   ├── auth.ts               # Cloudflare Access header validation
+│   │   ├── auth.ts               # Cloudflare Access JWT verification (JWKS)
 │   │   ├── cache.ts              # Cache-Control headers
 │   │   └── error.ts              # Error handling
 │   ├── routes/
@@ -131,6 +131,9 @@ npm install
 # Configure environment
 cp .dev.vars.example .dev.vars
 # Edit .dev.vars with your DATABASE_URL
+# ローカルでは Access を経由しないため、.dev.vars に次も設定する:
+#   ENVIRONMENT=development
+#   DEV_AUTH_EMAIL=you@example.com
 
 # Generate and run migrations
 npm run db:generate
@@ -139,6 +142,16 @@ npm run db:migrate
 # Start dev server
 npm run dev
 ```
+
+### 認証設定（Cloudflare Access）
+
+`wrangler.toml` の `[vars]` に次を設定する。`TEAM_DOMAIN` / `POLICY_AUD` が未設定の間は全リクエストが未認証（401）になる。
+
+- `TEAM_DOMAIN`: Zero Trust のチームドメイン（例: `your-team.cloudflareaccess.com`）
+- `POLICY_AUD`: Access アプリケーションの Application Audience (AUD) Tag
+- `ALLOWED_ORIGINS`: CORS で許可するオリジン（カンマ区切り）。空なら同一オリジンのみ
+
+Access の JWT（`Cf-Access-Jwt-Assertion` ヘッダーまたは `CF_Authorization` Cookie）を JWKS で署名検証し、`iss` / `aud` / `exp` を確認します。`Cf-Access-Authenticated-User-Email` ヘッダーは信用しません。
 
 ### Scripts
 
