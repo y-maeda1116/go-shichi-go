@@ -5,3 +5,10 @@ compatibility_flags = ["nodejs_compat"]
 
 [vars]
 ENVIRONMENT = "production"
+# Cloudflare Access の JWT 検証用（未設定の間は全リクエストが未認証扱いになる）
+# TEAM_DOMAIN: Zero Trust のチームドメイン（例: your-team.cloudflareaccess.com）
+# POLICY_AUD: Access アプリケーションの Application Audience (AUD) Tag
+TEAM_DOMAIN = ""
+POLICY_AUD = ""
+# CORS で許可するオリジン（カンマ区切り）。空なら同一オリジンのみ
+ALLOWED_ORIGINS = ""

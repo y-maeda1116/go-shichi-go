@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { logger } from 'hono/logger'
+import { sameOriginMiddleware } from '@/server/middleware/csrf'
 import { errorHandler } from '@/server/middleware/error'
 import postsRoutes from '@/server/routes/posts'
 import usersRoutes from '@/server/routes/users'
@@ -16,7 +17,22 @@ import pagesRoutes from '@/server/routes/pages'
 const app = new Hono()
 
 app.use('*', logger())
-app.use('/api/*', cors())
+// CORS は ALLOWED_ORIGINS（カンマ区切り）に含まれるオリジンのみ許可。未設定なら同一オリジンのみ
+app.use(
+  '/api/*',
+  cors({
+    origin: (origin, c) => {
+      const allowed = ((c.env as { ALLOWED_ORIGINS?: string } | undefined)?.ALLOWED_ORIGINS ?? '')
+        .split(',')
+        .map((o) => o.trim())
+        .filter(Boolean)
+      return allowed.includes(origin) ? origin : null
+    },
+  }),
+)
+
+// 状態を変えるリクエストは同一オリジン（または ALLOWED_ORIGINS）からのみ受け付ける
+app.use('*', sameOriginMiddleware)
 
 app.route('/', pagesRoutes)
 app.route('/api/posts', postsRoutes)
