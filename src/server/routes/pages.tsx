@@ -13,6 +13,7 @@ import { authMiddleware, optionalAuthMiddleware, getEmailFromHeader } from '@/se
 import { getDb } from '@/server/db/client'
 import * as queries from '@/server/db/queries'
 import { findUserByEmail } from '@/server/db/queries'
+import { getFollowerCount, getFollowingCount, isFollowing } from '@/server/db/follow-queries'
 import { escapeHtml, toJsonForScript } from '@/server/utils/html'
 import type { AuthUser } from '@/types'
 
@@ -21,7 +22,15 @@ const pages = new Hono<{
   Bindings: { DATABASE_URL: string }
 }>()
 
-function renderPage(component: React.ReactElement, user?: AuthUser, title?: string, ogImage?: string, page?: string) {
+function renderPage(
+  component: React.ReactElement,
+  user?: AuthUser,
+  title?: string,
+  ogImage?: string,
+  page?: string,
+  // クライアントで同じ画面を描き直すときに使う値（window.__INITIAL_PROPS__）
+  props?: unknown,
+) {
   const queryClient = new QueryClient()
   const html = renderToString(
     <QueryClientProvider client={queryClient}>
@@ -58,6 +67,7 @@ function renderPage(component: React.ReactElement, user?: AuthUser, title?: stri
   <div id="root">${html}</div>
   <script>window.__INITIAL_USER__ = ${user ? toJsonForScript(user) : 'null'};</script>
   <script>window.__INITIAL_PAGE__ = ${page ? toJsonForScript(page) : 'null'};</script>
+  <script>window.__INITIAL_PROPS__ = ${props !== undefined ? toJsonForScript(props) : 'null'};</script>
   <script src="/client/entry.js"></script>
 </body>
 </html>`
@@ -149,18 +159,31 @@ pages.get('/users/:id', optionalAuthMiddleware, async (c) => {
   }
 
   const isOwn = currentUser?.id === targetId
+  // フォローの状態と人数はサーバーで読んで渡す（再読み込みしても正しく出るように）
+  const [initialFollowing, followerCount, followingCount] = await Promise.all([
+    currentUser && !isOwn ? isFollowing(db, currentUser.id, targetId) : Promise.resolve(false),
+    getFollowerCount(db, targetId),
+    getFollowingCount(db, targetId),
+  ])
+  const props = {
+    user: {
+      id: targetUser.id,
+      displayName: targetUser.displayName,
+      bio: targetUser.bio,
+      iconUrl: targetUser.iconUrl,
+    },
+    isOwn,
+    initialFollowing,
+    followerCount,
+    followingCount,
+  }
   const html = renderPage(
-    <UserProfile
-      user={{
-        id: targetUser.id,
-        displayName: targetUser.displayName,
-        bio: targetUser.bio,
-        iconUrl: targetUser.iconUrl,
-      }}
-      isOwn={isOwn}
-    />,
+    <UserProfile {...props} />,
     currentUser,
     `${targetUser.displayName} — 五七五`,
+    undefined,
+    'user-profile',
+    props,
   )
   return c.html(html)
 })

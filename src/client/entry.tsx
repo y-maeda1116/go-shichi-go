@@ -8,6 +8,7 @@ import { ProfileForm } from '@/client/components/ProfileForm'
 import { Rankings } from '@/client/components/Rankings'
 import { RoomList } from '@/client/components/RoomList'
 import { RoomDetail } from '@/client/components/RoomDetail'
+import { UserProfile } from '@/client/components/UserProfile'
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { error: string | null }> {
   state = { error: null as string | null }
@@ -35,6 +36,7 @@ const root = document.getElementById('root')
 if (root) {
   const user = (window as unknown as Record<string, AuthUser | undefined>).__INITIAL_USER__
   const page = (window as unknown as Record<string, string | undefined>).__INITIAL_PAGE__
+  const props = (window as unknown as Record<string, unknown>).__INITIAL_PROPS__
 
   let content: ReactNode = null
   if (page === 'timeline') {
@@ -77,6 +79,15 @@ if (root) {
       <QueryClientProvider client={queryClient}>
         <Layout user={user}>
           <RoomList />
+        </Layout>
+      </QueryClientProvider>
+    )
+  } else if (page === 'user-profile' && props) {
+    // サーバーで描いたプロフィールを引き継ぐ（フォローボタンを押せるようにする）
+    content = (
+      <QueryClientProvider client={queryClient}>
+        <Layout user={user}>
+          <UserProfile {...(props as Parameters<typeof UserProfile>[0])} />
         </Layout>
       </QueryClientProvider>
     )
