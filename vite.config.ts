@@ -1,5 +1,6 @@
 import pages from '@hono/vite-cloudflare-pages'
 import { defineConfig } from 'vite'
+import { configDefaults } from 'vitest/config'
 import { resolve } from 'path'
 import { readFileSync, writeFileSync, existsSync } from 'fs'
 
@@ -38,5 +39,7 @@ export default defineConfig({
   },
   test: {
     environment: 'happy-dom',
+    // e2e/ は Playwright のテスト（npm run e2e で走らせる）
+    exclude: [...configDefaults.exclude, 'e2e/**'],
   },
 })

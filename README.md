@@ -164,6 +164,23 @@ npm run typecheck    # TypeScript check
 npm run lint         # oxlint
 npm run db:generate  # Generate Drizzle migrations
 npm run db:migrate   # Run migrations
+npm run e2e:db       # e2e 用のローカル DB を起動（Docker）
+npm run e2e          # e2e テスト（Playwright。先に npm run build と npm run e2e:db）
+```
+
+### e2e テスト
+
+本番・ステージングの DB や Cloudflare Access の値は使いません。
+
+- DB: `e2e/compose.yml` で、ローカルの Postgres と、Neon の HTTP API をまねるプロキシ（local-neon-http-proxy）を起動します。アプリは `ENVIRONMENT=development` で、`TEAM_DOMAIN`・`POLICY_AUD` が空のときだけ、`LOCAL_NEON_FETCH_ENDPOINT` の送り先を使います（`src/server/middleware/local-db.ts`）
+- 認証: ローカル開発用の `DEV_AUTH_EMAIL` を使います（ダミーのメールアドレス）
+- テーブルはテストごとに `drizzle/migrations` から作り直します（`e2e/db.ts`）
+
+```bash
+npm run build
+npm run e2e:db
+npm run e2e
+docker compose -f e2e/compose.yml -p goshichigo-e2e down   # 終わったら止める
 ```
 
 ## License

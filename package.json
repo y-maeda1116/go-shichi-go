@@ -14,7 +14,9 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed-themes": "npx tsx scripts/seed-themes.ts"
+    "db:seed-themes": "npx tsx scripts/seed-themes.ts",
+    "e2e:db": "docker compose -f e2e/compose.yml -p goshichigo-e2e up -d --wait",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
@@ -27,6 +29,7 @@
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261121.1",
     "@hono/vite-cloudflare-pages": "^0.4.3",
+    "@playwright/test": "^1.66.0",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.14",
