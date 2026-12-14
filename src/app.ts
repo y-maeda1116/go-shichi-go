@@ -3,6 +3,7 @@ import { cors } from 'hono/cors'
 import { logger } from 'hono/logger'
 import { sameOriginMiddleware } from '@/server/middleware/csrf'
 import { errorHandler } from '@/server/middleware/error'
+import { localDbMiddleware } from '@/server/middleware/local-db'
 import postsRoutes from '@/server/routes/posts'
 import usersRoutes from '@/server/routes/users'
 import uploadRoutes from '@/server/routes/upload'
@@ -17,6 +18,8 @@ import pagesRoutes from '@/server/routes/pages'
 const app = new Hono()
 
 app.use('*', logger())
+// ローカル開発・e2e テストでだけ、DB の送り先をローカルのプロキシに向ける（本番では何もしない）
+app.use('*', localDbMiddleware)
 // CORS は ALLOWED_ORIGINS（カンマ区切り）に含まれるオリジンのみ許可。未設定なら同一オリジンのみ
 app.use(
   '/api/*',
