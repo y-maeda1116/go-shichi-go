@@ -29,6 +29,22 @@ describe('cacheMiddleware', () => {
     expect(res.headers.get('Cache-Control')).toBe('public, max-age=30, s-maxage=60')
   })
 
+  it('ログイン中の人への応答は、共有キャッシュに載せない（private, no-cache）', async () => {
+    const app = new Hono<{ Variables: { user: { id: string } } }>()
+    app.get(
+      '/me',
+      cacheMiddleware(30, 60),
+      async (c, next) => {
+        c.set('user', { id: 'u1' })
+        await next()
+      },
+      (c) => c.json({ ok: true }),
+    )
+    const res = await app.request('/me')
+    expect(res.status).toBe(200)
+    expect(res.headers.get('Cache-Control')).toBe('private, no-cache')
+  })
+
   it('sets no-store for 500 errors', async () => {
     const app = createApp(30, 60)
     const res = await app.request('/error')

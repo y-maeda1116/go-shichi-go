@@ -32,6 +32,12 @@ vi.mock('@/server/db/queries', () => ({
   getUserReaction: () => Promise.resolve(null),
 }))
 
+vi.mock('@/server/db/follow-queries', () => ({
+  isFollowing: () => Promise.resolve(false),
+  getFollowerCount: () => Promise.resolve(0),
+  getFollowingCount: () => Promise.resolve(0),
+}))
+
 // 認証済みユーザーとして XSS ペイロード付きの user を注入
 const authUser: AuthUser = {
   id: 'u1',
