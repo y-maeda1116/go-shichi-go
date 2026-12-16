@@ -22,7 +22,7 @@
     "@neondatabase/serverless": "^1.2.2",
     "@tanstack/react-query": "^5.108.6",
     "drizzle-orm": "^0.45.4",
-    "hono": "^4.13.18",
+    "hono": "^5.0.2",
     "react": "^19.3.0",
     "react-dom": "^19.3.1"
   },
