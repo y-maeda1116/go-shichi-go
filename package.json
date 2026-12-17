@@ -20,7 +20,7 @@
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
-    "@tanstack/react-query": "^5.108.6",
+    "@tanstack/react-query": "^5.108.7",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.18",
     "react": "^19.3.0",
