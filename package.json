@@ -39,7 +39,7 @@
     "drizzle-kit": "^0.31.10",
     "fast-check": "^4.11.0",
     "happy-dom": "^21.0.4",
-    "jsdom": "^31.0.1",
+    "jsdom": "^31.3.0",
     "oxlint": "^1.97.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
