@@ -5,7 +5,7 @@ import { getDb } from '@/server/db/client'
 import * as queries from '@/server/db/queries'
 import { createPostWithValidation, deletePostWithAuth } from '@/server/services/post.service'
 import { generateShareSvg } from '@/server/utils/share-image'
-import type { AuthUser, ReactionType } from '@/types'
+import type { AuthUser, CreatePostInput, ReactionType } from '@/types'
 
 const posts = new Hono<{
   Variables: { user: AuthUser }
@@ -48,7 +48,7 @@ posts.get('/',
 )
 
 posts.post('/', authMiddleware, async (c) => {
-  const body = await c.req.json()
+  const body = await c.req.json<CreatePostInput>()
   const user = c.get('user')
   const db = getDb(c.env.DATABASE_URL)
 

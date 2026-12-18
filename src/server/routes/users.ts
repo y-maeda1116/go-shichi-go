@@ -3,7 +3,7 @@ import { authMiddleware } from '@/server/middleware/auth'
 import { getDb } from '@/server/db/client'
 import * as queries from '@/server/db/queries'
 import { updateProfile } from '@/server/services/user.service'
-import type { AuthUser } from '@/types'
+import type { AuthUser, CreateProfileInput } from '@/types'
 
 const users = new Hono<{
   Variables: { user: AuthUser }
@@ -56,7 +56,7 @@ users.get('/:id/posts', async (c) => {
 })
 
 users.put('/me', authMiddleware, async (c) => {
-  const body = await c.req.json()
+  const body = await c.req.json<Partial<CreateProfileInput>>()
   const user = c.get('user')
   const db = getDb(c.env.DATABASE_URL)
 
