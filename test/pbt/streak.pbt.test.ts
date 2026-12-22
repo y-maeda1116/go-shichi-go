@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { getUserStreak } from '@/server/db/queries/streak'
 import type { Db } from '@/server/db/queries/shared'
 
